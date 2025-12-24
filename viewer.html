@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Click</title>
+<style>
+  body{font-family:Arial,system-ui;display:flex;min-height:100vh;align-items:center;justify-content:center;background:#0b0b0b;color:#fff;margin:0}
+  button{font-size:28px;padding:22px 30px;border-radius:18px;border:0;cursor:pointer}
+  .hint{opacity:.7;margin-top:16px;text-align:center}
+  .wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <button id="btn">CLICK</button>
+  <div class="hint" id="hint"></div>
+</div>
+
+<script>
+  // === НАСТРОЙ ===
+  const RELAY_HTTP = "https://YOUR-RELAY.example.com"; // например https://my-relay.onrender.com
+  const TOKEN = "abc123"; // должен совпадать с VIEWER_TOKEN на relay
+  const ADD = 5; // сколько добавляет один клик
+  // ==============
+
+  const btn = document.getElementById("btn");
+  const hint = document.getElementById("hint");
+
+  async function sendClick(){
+    try{
+      const r = await fetch(`${RELAY_HTTP}/click?t=${encodeURIComponent(TOKEN)}`, {
+        method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        body: JSON.stringify({ add: ADD })
+      });
+      const data = await r.json().catch(()=>null);
+      if(!r.ok){ hint.textContent = "Слишком быстро / недоступно"; return; }
+      if(data?.state){
+        const s = data.state;
+        if(s.mode === "COOLDOWN") hint.textContent = `Cooldown: ${s.cooldownLeft}s`;
+        else hint.textContent = `Progress: ${s.charge}/${s.goal}`;
+      }else{
+        hint.textContent = "OK";
+      }
+    }catch(e){
+      hint.textContent = "Нет связи с сервером";
+    }
+  }
+
+  btn.addEventListener("click", sendClick);
+</script>
+</body>
+</html>
